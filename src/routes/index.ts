@@ -35,9 +35,13 @@ router.get('/dashboard', authenticate, dashboard.getDashboard);
 
 router.post('/milk', authenticate, validate('body', milk.createMilkSchema), milk.createMilkEntry);
 router.get('/milk', authenticate, validate('query', milk.listMilkSchema), milk.listMilkEntries);
+router.patch('/milk/:id', authenticate, validate('params', milk.entryIdSchema), validate('body', milk.updateMilkSchema), milk.updateMilkEntry);
+router.delete('/milk/:id', authenticate, validate('params', milk.entryIdSchema), milk.deleteMilkEntry);
 
 router.get('/rates', authenticate, rates.getRates);
 router.put('/rates', authenticate, validate('body', rates.updateRatesSchema), rates.updateRates);
+router.get('/rates/history', authenticate, validate('query', rates.rateHistorySchema), rates.getRateHistory);
+router.delete('/rates/history/:id', authenticate, validate('params', rates.rateChangeIdSchema), rates.deleteRateChange);
 
 router.post('/expenses', authenticate, validate('body', expenses.createExpenseSchema), expenses.createExpense);
 router.get('/expenses', authenticate, validate('query', expenses.listExpenseSchema), expenses.listExpenses);

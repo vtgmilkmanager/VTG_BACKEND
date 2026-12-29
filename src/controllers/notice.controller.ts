@@ -25,17 +25,30 @@ async function settings() {
 /**
  * The window a notice shown on `today` covers.
  *
- * `today` is the startDay (the caller has checked), so the window opens today
- * and runs forward to the next endDay. A Thursday→Tuesday setting therefore
- * covers Thursday through the following Tuesday: 6 days. When start and end
- * are the same weekday the window is a full 7 days, not a single one,
- * because a one-day "week" is never what an admin means by it.
+ * The popup is a payout summary, so it totals the week that has just *ended*,
+ * not the one starting now. Running it forward from today was the bug behind
+ * the all-zero popup: nothing has been recorded yet in a future window.
+ *
+ * `today` is the configured startDay (the caller has checked). The window
+ * ends on the most recent endDay at or before today, and opens on the
+ * startDay before that. A Thursday→Tuesday setting shown on Thursday
+ * therefore covers the Thursday a week ago through this Tuesday.
+ *
+ * A same-weekday setting (Tue→Tue) shown on Tuesday covers the seven days
+ * ending last Tuesday.
+ *
+ * When start and end are the same weekday the window is a full 7 days, not a
+ * single one -- a one-day "week" is never what an admin means by it.
  */
 export function noticeWindow(today: string, startDay: number, endDay: number) {
-  // Both ends are inclusive, so a 7-day week advances 6 days. The `|| 6`
-  // makes start==end mean a full week rather than a single day.
+  // Days back from today to the most recent endDay strictly before today.
+  // 0 would mean today itself, which is the startDay and has barely begun.
+  const backToEnd = (startDay - endDay + 7) % 7 || 7;
+  const to = shift(today, -backToEnd);
+  // Both ends inclusive, so a 7-day window spans 6 days of travel back. The
+  // `|| 6` makes start==end a full week rather than a single day.
   const span = (endDay - startDay + 7) % 7 || 6;
-  return { from: today, to: shift(today, span) };
+  return { from: shift(to, -span), to };
 }
 
 /**
@@ -63,7 +76,7 @@ export const getTodayNotice: RequestHandler = asyncHandler(async (req, res) => {
     data: {
       notice: {
         // Lets the app remember "already shown" without a server round trip.
-        id: `${formatEntryDate(parseEntryDate(from))}-${cfg.startDay}-${cfg.endDay}`,
+        id: `${from}-${to}-${cfg.startDay}-${cfg.endDay}`,
         title: cfg.title,
         message: cfg.message ?? '',
         from,
